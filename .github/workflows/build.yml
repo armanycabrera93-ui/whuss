@@ -1,0 +1,19 @@
+name: Compilar VERBUM
+on: [push, workflow_dispatch]
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: if [ -f VERBUM.zip ]; then unzip -o VERBUM.zip && cp -R VERBUM/. .; fi
+      - run: brew install xcodegen && xcodegen generate
+      - run: xcodebuild -project VERBUM.xcodeproj -target VERBUM -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build" build
+      - run: |
+          APP=build/Release-iphoneos/VERBUM.app
+          codesign -f -s - --entitlements Widget/Widget.entitlements "$APP/PlugIns/VerbumWidget.appex"
+          codesign -f -s - --entitlements App/App.entitlements "$APP"
+          mkdir Payload && cp -R "$APP" Payload/ && zip -qr VERBUM.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VERBUM
+          path: VERBUM.ipa
